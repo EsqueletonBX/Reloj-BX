@@ -2,8 +2,8 @@
 ;@Ahk2Exe-SetProductName Reloj Moderno
 ;@Ahk2Exe-SetCompanyName EsqueletonBX
 ;@Ahk2Exe-SetCopyright © 2026 EsqueletonBX
-;@Ahk2Exe-SetFileVersion 1.0.0
-;@Ahk2Exe-SetProductVersion 1.0.0
+;@Ahk2Exe-SetFileVersion 1.1.0
+;@Ahk2Exe-SetProductVersion 1.1.0
 ;@Ahk2Exe-SetOrigFilename RelojModerno.exe
 
 #Requires AutoHotkey v2.0
@@ -860,7 +860,7 @@ class Ed {
 ; ══════════════════════════ ACTUALIZACIONES ═══════════════════════════
 ; Cada tanto (se elige en Ajustes) mira en GitHub cuál es el último release del programa. Solo avisa: instalar lo decide cada uno.
 class Actualiza {
-    static web := "https://esqueletonbxapp.netlify.app/", api := "https://api.github.com/repos/", gh := "https://github.com/", via := 1, clave := "", cada := "abrir", est := "", nueva := "", nov := "", arch := "", falla := "", cuando := "", h := 0, t0 := 0, manual := false
+    static web := "https://esqueletonbx.github.io/", api := "https://api.github.com/repos/", gh := "https://github.com/", via := 1, clave := "", cada := "abrir", est := "", nueva := "", nov := "", arch := "", falla := "", cuando := "", h := 0, t0 := 0, manual := false
     static cadas := ["abrir", "hora", "dia", "semana", "nunca"], cadaT := ["Cada vez que lo abro", "Cada hora", "Una vez por día", "Una vez por semana", "Nunca"]
     static Repo => "EsqueletonBX/" RegExReplace(this.clave, "Modern[oa]$", "-$0")       ; Calculadora-Moderna, Bloc-Moderno, Grabadora-Moderna
     static Cfg => App.dir "\config.ini"
@@ -1445,6 +1445,16 @@ class LenguaEn {
         m["Se repite"] := "Repeats"
         m["Sonido"] := "Sound"
         m["Posponer"] := "Snooze"
+        m["Volumen"] := "Volume"
+        m["El de la PC"] := "PC's volume"
+        m["Suena con el volumen que tenga la PC"] := "Plays at the PC's current volume"
+        m["Sube la PC a ese volumen mientras suena"] := "Sets the PC to that volume while ringing"
+        m["Recordar el volumen"] := "Remember the volume"
+        m["Las alarmas nuevas empiezan con el último volumen que elegiste"] := "New alarms start with the last volume you chose"
+        m["Las alarmas nuevas empiezan con el volumen de la PC"] := "New alarms start with the PC's volume"
+        m["Tecla para apagar la alarma"] := "Key to turn off the alarm"
+        m["Mientras suena, aunque el Reloj no esté adelante"] := "While ringing, even if the Clock isn't in front"
+        m["Espacio"] := "Space"
         m["No posponer"] := "Don't snooze"
         m["5 minutos"] := "5 minutes"
         m["10 minutos"] := "10 minutes"
@@ -1561,6 +1571,9 @@ class LenguaEn {
         m["Terminó el temporizador"] := "Timer finished"
         m["Sonó tarde porque la PC estaba suspendida"] := "It rang late because the PC was asleep"
         m["Enter: detener · Espacio: posponer"] := "Enter: stop · Space: snooze"
+        m["detener"] := "stop"
+        m["posponer"] := "snooze"
+        m["un minuto más"] := "one more minute"
         m["Enter: detener · Espacio: un minuto más"] := "Enter: stop · Space: one more minute"
         m["Nadie la apagó: se pospuso sola"] := "Nobody turned it off: it snoozed by itself"
         m["Las alarmas y los temporizadores siguen funcionando. Para abrirlo, tocá el reloj junto a la hora."] := "Alarms and timers keep working. To open it, click the clock next to the time."
@@ -1637,7 +1650,7 @@ class LenguaEn {
 }
 ; ══════════════════════════ APLICACIÓN ════════════════════════════════
 class App {
-    static nombre := "Reloj", version := "1.0.0", dir := A_AppData "\RelojModerno", interno := "RelojModerno·Principal"
+    static nombre := "Reloj", version := "1.1.0", dir := A_AppData "\RelojModerno", interno := "RelojModerno·Principal"
     static vista := "edit", eds := Map(), foco := "", hits := [], hitsN := [], clips := [], sobre := "", presion := ""
     static anim := Map(), scr := Map(), lim := Map(), limV := Map(), pop := 0, dlg := 0, avisoT := "", parpadeo := true, fijada := false
     static activa := true, arrastre := 0, tPrev := 0, cursorI := false, hwnd := 0, maxi := false, mx := 0, my := 0, dt := 16
@@ -1717,6 +1730,7 @@ class App {
     }
     static CierraYa() => ExitApp()
     static Sale(motivo := "", *) {
+        this.RestauraVol()
         try this.GuardaCfg()
         try this.GuardaDatos()
         try this.Sonido("")
@@ -1872,7 +1886,10 @@ class App {
     }
 
     ; ── Ajustes y datos ────────────────────────────────────────────────
-    static llaves := Map("inicio", 1, "bandeja", 1, "despertar", 1, "seguir", 1, "animV", 1, "avisado", 0, "pantallaOn", 1)
+    static llaves := Map("inicio", 1, "bandeja", 1, "despertar", 1, "seguir", 1, "animV", 1, "avisado", 0, "pantallaOn", 1, "recVol", 1)
+    static volUlt := "", teclaCalla := "Espacio", volAntes := "", muteAntes := 0, cOculto := false, cXY := ""
+    static volL := ["El de la PC", "10 %", "20 %", "30 %", "40 %", "50 %", "60 %", "70 %", "80 %", "90 %", "100 %"], volV := ["", 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+    static teclaL := ["Espacio", "Enter", "Esc"], teclaK := Map("Espacio", "Space", "Enter", "Enter", "Esc", "Escape"), teclaVk := Map("Espacio", 0x20, "Enter", 0x0D, "Esc", 0x1B)
     static Lee() {
         f := this.dir "\config.ini", L := (k, d) => IniRead(f, "general", k, d)
         this.idioma := L("idioma", ""), Lengua.Pon(this.idioma = "" ? Lengua.Sistema() : this.idioma)   ; vacío: todavía no lo eligió
@@ -1888,6 +1905,8 @@ class App {
         try hs := RegRead("HKCU\Control Panel\International", "sShortTime", "HH:mm")
         this.h24 := L("h24", InStr(hs, "H", true) || hs = "" ? 1 : 0) = 1
         this.sonidoDef := L("sonido", "Alarma 1"), this.sonar := this.Ent(L("sonar", 5), 5, 1, 30)
+        this.volUlt := L("volUlt", ""), this.volUlt := this.Ind(this.volV, this.volUlt, 0) ? this.volUlt : ""
+        this.teclaCalla := L("teclaCalla", "Espacio"), this.teclaCalla := this.teclaK.Has(this.teclaCalla) ? this.teclaCalla : "Espacio"
         this.sec := L("seccion", "alarmas"), this.winX := L("x", ""), this.winY := L("y", "")
         if !(this.sec ~= "^(alarmas|tempo|crono|mundo|enfoque)$")
             this.sec := "alarmas"
@@ -1901,7 +1920,7 @@ class App {
         this.GuardaPos()
         d := Map("motor", Tema.motor, "material", Tema.material, "tema", Tema.modo, "acento", Tema.acento, "intensidad", Tema.intens, "tono", Tema.tono, "letra", Gfx.letra, "interfaz", this.escala
             , "idioma", this.idioma, "h24", this.h24 ? 1 : 0, "sonido", this.sonidoDef, "sonar", this.sonar, "seccion", this.sec, "x", this.winX, "y", this.winY
-            , "flotante", Flota.que, "flotX", Flota.x, "flotY", Flota.y, "atajoAbre", this.atajoAbre, "atajoPlay", this.atajoPlay)
+            , "flotante", Flota.que, "flotX", Flota.x, "flotY", Flota.y, "atajoAbre", this.atajoAbre, "atajoPlay", this.atajoPlay, "volUlt", this.volUlt, "teclaCalla", this.teclaCalla)
         for k in this.llaves
             d[k] := this.%k% ? 1 : 0
         Tema.GuardaVidrio(d)
@@ -1912,7 +1931,7 @@ class App {
     static LeeDatos() {
         f := this.dir "\datos.ini"
         if !FileExist(f) {                                  ; la primera vez: lo mismo que trae el Reloj de Windows
-            this.alas.Push({id: this.sigId++, h: 7, m: 0, nom: "", dias: "1111100", on: false, son: this.sonidoDef, pospone: 10, pos: ""})
+            this.alas.Push({id: this.sigId++, h: 7, m: 0, nom: "", dias: "1111100", on: false, son: this.sonidoDef, pospone: 10, pos: "", vol: ""})
             for n in [1, 3, 5, 10]
                 this.temps.Push({id: this.sigId++, nom: "", dur: n * 60000, rest: n * 60000, corre: false, fin: 0})
             return this.GuardaDatos()
@@ -1922,7 +1941,7 @@ class App {
         for s in secs {
             if (s ~= "^alarma\d+$")
                 this.alas.Push({id: this.Ent(L(s, "id"), this.sigId++, 1, 999999), h: this.Ent(L(s, "h"), 7, 0, 23), m: this.Ent(L(s, "m"), 0, 0, 59), nom: L(s, "nom")
-                    , dias: (d := L(s, "dias", "0000000")) ~= "^[01]{7}$" ? d : "0000000", on: L(s, "on", 0) = 1, son: L(s, "son", this.sonidoDef), pospone: this.Ent(L(s, "pospone"), 10, 0, 60), pos: L(s, "pos")})
+                    , dias: (d := L(s, "dias", "0000000")) ~= "^[01]{7}$" ? d : "0000000", on: L(s, "on", 0) = 1, son: L(s, "son", this.sonidoDef), pospone: this.Ent(L(s, "pospone"), 10, 0, 60), pos: L(s, "pos"), vol: (v := L(s, "vol", "")) != "" ? this.Ent(v, 50, 10, 100) : ""})
             else if (s ~= "^temp\d+$")
                 this.temps.Push({id: this.Ent(L(s, "id"), this.sigId++, 1, 999999), nom: L(s, "nom"), dur: this.Num(L(s, "dur"), 60000), rest: this.Num(L(s, "rest"), 60000), corre: L(s, "corre", 0) = 1, fin: this.Num(L(s, "fin"), 0)})
             else if (s ~= "^ciudad\d+$" && L(s, "zona") != "")
@@ -1946,7 +1965,7 @@ class App {
     static GuardaDatos() {
         o := "[general]`nsigId=" this.sigId "`n"
         for a in this.alas
-            o .= "[alarma" A_Index "]`nid=" a.id "`nh=" a.h "`nm=" a.m "`nnom=" this.Limpio(a.nom) "`ndias=" a.dias "`non=" (a.on ? 1 : 0) "`nson=" a.son "`npospone=" a.pospone "`npos=" a.pos "`n"
+            o .= "[alarma" A_Index "]`nid=" a.id "`nh=" a.h "`nm=" a.m "`nnom=" this.Limpio(a.nom) "`ndias=" a.dias "`non=" (a.on ? 1 : 0) "`nson=" a.son "`npospone=" a.pospone "`npos=" a.pos "`nvol=" (a.HasOwnProp("vol") ? a.vol : "") "`n"
         for x in this.temps
             o .= "[temp" A_Index "]`nid=" x.id "`nnom=" this.Limpio(x.nom) "`ndur=" x.dur "`nrest=" x.rest "`ncorre=" (x.corre ? 1 : 0) "`nfin=" x.fin "`n"
         for c in this.ciudades
@@ -2158,19 +2177,36 @@ class App {
             SetTimer(this.fPita, 1100)
     }
     static Pita(*) => DllCall("MessageBeep", "uint", 0x30)
+    static fTecla := 0
+    static PonVol(v) {                                      ; guarda cómo estaba la PC y la pone a ese volumen
+        if (this.volAntes = "")
+            try this.volAntes := SoundGetVolume(), this.muteAntes := SoundGetMute()
+        try SoundSetMute(0), SoundSetVolume(v)
+    }
+    static RestauraVol() {                                  ; deja la PC como estaba
+        if (this.volAntes = "")
+            return
+        try SoundSetVolume(this.volAntes), SoundSetMute(this.muteAntes)
+        this.volAntes := ""
+    }
     ; que la PC no se duerma y la pantalla no se apague: mientras suena algo, o con el reloj en pantalla completa
     static Despierto() => DllCall("SetThreadExecutionState", "uint", this.sonando || this.grande && this.pantallaOn ? 0x80000003 : 0x80000000)
     static probando := ""
     static Prueba(nom) {                                    ; escuchar un sonido en el editor; tocar de nuevo lo calla
         if (this.probando = nom)
-            return (this.probando := "", this.Sonido(""), this.Refresca())
-        this.probando := nom, this.Sonido(nom), SetTimer(() => (this.probando := "", this.Refresca()), -4000), this.Refresca()
+            return (this.probando := "", this.Sonido(""), this.RestauraVol(), this.Refresca())
+        if (this.edi && this.edi.HasOwnProp("vol") && this.edi.vol != "")
+            this.PonVol(this.edi.vol)
+        this.probando := nom, this.Sonido(nom), SetTimer(() => (this.probando := "", this.sonando ? 0 : this.RestauraVol(), this.Refresca()), -4000), this.Refresca()
     }
     static Suena(tipo, r, tarde := false) {
         if this.sonando
             return this.cola.Push([tipo, r, tarde])
         this.probando := "", this.sonando := {tipo: tipo, r: r, t0: A_TickCount, tarde: tarde, h: A_Hour + 0, m: A_Min + 0}, this.Despierto()
+        if (tipo = "alarma" && r.HasOwnProp("vol") && r.vol != "")
+            this.PonVol(r.vol)                              ; suena fuerte aunque la PC esté baja o en silencio
         this.Sonido(tipo = "alarma" ? r.son : this.sonidoDef, true)
+        try Hotkey("$" this.teclaK[this.teclaCalla], this.fTecla := (*) => this.Calla(), "On")   ; la apaga aunque el Reloj no esté adelante
         this.pop := 0, this.vista := "edit", this.Muestra(true), this.Refresca()
         if Flota.que
             Flota.Pinta()
@@ -2178,7 +2214,8 @@ class App {
     static Calla(que := "") {                               ; que: «posponer», «mas1» (un minuto más), o nada
         if !(s := this.sonando)
             return
-        this.Sonido(""), this.sonando := 0, this.Despierto()
+        this.Sonido(""), this.sonando := 0, this.Despierto(), this.RestauraVol()
+        try Hotkey("$" this.teclaK[this.teclaCalla], "Off")
         if (!this.fijada && !this.grande)
             WinSetAlwaysOnTop(0, this.hwnd)
         if (que = "posponer" && s.tipo = "alarma") {
@@ -2489,12 +2526,18 @@ class App {
     static MCursor(w, l, m, h) {
         if (!this.Mia(h) || w != h || (l & 0xFFFF) != 1)
             return
+        if (this.grande && this.cOculto)                    ; pantalla completa con el mouse quieto: sin cursor
+            return (DllCall("SetCursor", "ptr", 0), 1)
         DllCall("SetCursor", "ptr", DllCall("LoadCursor", "ptr", 0, "ptr", this.cursorI ? 32513 : 32512, "ptr"))
         return 1
     }
     static ayudas := Map("b.ajus", "Ajustes (Ctrl+,)", "b.gran", "Reloj en pantalla completa (F11)", "w.cerrar", "Cerrar", "w.min", "Minimizar", "c.pp", "Empezar o pausar (Espacio)", "c.vu", "Vuelta (V)", "c.re", "Reiniciar (R)"
         , "c.fl", "Mostrar en una ventanita", "e.pp", "Empezar o pausar (Espacio)", "e.sa", "Pasar al siguiente bloque", "e.re", "Empezar de nuevo", "e.fl", "Mostrar en una ventanita"), gAy := 0
     static sueltos := 0                                     ; movimientos seguidos con el botón suelto (ver MMueve)
+    static AyudaX(x, w) {                                   ; que el cartelito no se salga de la pantalla (a la derecha quedaba cortado)
+        m := DllCall("MonitorFromWindow", "ptr", this.hwnd, "uint", 2, "ptr"), mi := Buffer(40, 0), NumPut("uint", 40, mi), DllCall("GetMonitorInfoW", "ptr", m, "ptr", mi)
+        return Max(NumGet(mi, 4, "int") + 4, Min(x, NumGet(mi, 12, "int") - w - 4))
+    }
     static Ayuda(ver := 1) {                                ; cartelito con el nombre del botón
         if this.gAy
             this.gAy.Destroy(), this.gAy := 0
@@ -2506,7 +2549,7 @@ class App {
         dc := DllCall("GetDC", "ptr", 0, "ptr"), sis := DllCall("GetDeviceCaps", "ptr", dc, "int", 90), DllCall("ReleaseDC", "ptr", 0, "ptr", dc)
         g.SetFont("s" Round(12.5 * k * 72 / sis, 1) " c" (P.oscuro ? "F2F2F2" : "1B1B1B"), "Segoe UI"), g.Add("Text", "x0 y0 w" w " h" h " Center 0x200", t)
         b := Buffer(8), NumPut("int", Round((r[1] + r[3] / 2) * k) - w // 2, "int", Round(r[2] > 300 ? (r[2] - 38) * k : (r[2] + r[4] + 6) * k), b), DllCall("ClientToScreen", "ptr", this.hwnd, "ptr", b)
-        Tema.Dwm(g.Hwnd, 33, 3), Tema.Dwm(g.Hwnd, 20, P.oscuro), g.Show("NA x" Max(0, NumGet(b, 0, "int")) " y" NumGet(b, 4, "int") " w" w " h" h)
+        Tema.Dwm(g.Hwnd, 33, 3), Tema.Dwm(g.Hwnd, 20, P.oscuro), g.Show("NA x" this.AyudaX(NumGet(b, 0, "int"), w) " y" NumGet(b, 4, "int") " w" w " h" h)
     }
     static Busca(x, y) {
         i := this.hits.Length
@@ -2525,6 +2568,12 @@ class App {
         }
         Critical
         p := this.XY(l), this.mx := p[1], this.my := p[2]
+        if (this.grande && (xy := p[1] "," p[2]) != this.cXY) {   ; se movió de verdad: aparece, y al segundo quieto se esconde
+            this.cXY := xy
+            if this.cOculto
+                this.cOculto := false, DllCall("SetCursor", "ptr", DllCall("LoadCursor", "ptr", 0, "ptr", 32512, "ptr"))
+            SetTimer(ObjBindMethod(this, "EscondeCursor"), -1000)
+        }
         ; se soltó el botón y el aviso no llegó: lo corta, pero solo si dos movimientos seguidos lo ven suelto
         ; (justo al apretar, Windows a veces todavía no lo cuenta como apretado)
         this.sueltos := this.arrastre && !Gfx.BotonAbajo() ? this.sueltos + 1 : 0
@@ -2796,8 +2845,9 @@ class App {
     static Tecla(vk, c, a, s, rep := false) {
         if (this.captura != "")
             return this.TomaAtajo(vk, c, a, s)
-        if this.sonando {                                   ; sonando: Enter o Esc la apagan, Espacio la pospone
-            if (vk = 0x0D || vk = 0x1B)
+        if this.sonando {                                   ; sonando: la tecla elegida, Enter o Esc la apagan; si no es Espacio, Espacio la pospone
+            tk := this.teclaVk[this.teclaCalla]
+            if (vk = tk || vk = 0x0D || vk = 0x1B)
                 this.Calla()
             else if (vk = 0x20 && !rep)
                 this.Calla(this.sonando.tipo = "alarma" ? "posponer" : "mas1")
@@ -3458,7 +3508,8 @@ class App {
         , this.I("Duplicar", "", () => this.Duplica(a)), "-", this.I("Borrar", "", () => this.BorraAlarma(a))])
     static EditaAlarma(a := 0) {
         this.pop := 0, this.vista := "edit", this.eds["anom"].Pon(a ? a.nom : ""), this.eds["anom"].undo := []
-        this.edi := {tipo: "alarma", a: a, h: a ? a.h : Mod(A_Hour + 1, 24), m: a ? a.m : 0, dias: a ? a.dias : "0000000", son: a ? a.son : this.sonidoDef, pospone: a ? a.pospone : 10, campo: "anom"}
+        this.edi := {tipo: "alarma", a: a, h: a ? a.h : Mod(A_Hour + 1, 24), m: a ? a.m : 0, dias: a ? a.dias : "0000000", son: a ? a.son : this.sonidoDef, pospone: a ? a.pospone : 10, campo: "anom"
+            , vol: a ? (a.HasOwnProp("vol") ? a.vol : "") : (this.recVol ? this.volUlt : "")}
         this.foco := "", this.pickF := "pk.h", this.pickBuf := "", this.Refresca()
     }
     static PonHora(d, v := "") {
@@ -3474,7 +3525,9 @@ class App {
         e := this.edi, a := e.a
         if !a
             a := {id: this.sigId++, pos: ""}, this.alas.Push(a)
-        a.h := e.h, a.m := e.m, a.nom := this.Limpio(this.eds["anom"].t), a.dias := e.dias, a.son := e.son, a.pospone := e.pospone, a.on := true, a.pos := ""
+        a.h := e.h, a.m := e.m, a.nom := this.Limpio(this.eds["anom"].t), a.dias := e.dias, a.son := e.son, a.pospone := e.pospone, a.on := true, a.pos := "", a.vol := e.vol
+        if this.recVol                                      ; las alarmas nuevas arrancan con este volumen
+            this.volUlt := e.vol, this.GuardaCfg()
         L := this.alas, i := 2                              ; ordenadas por hora
         while i <= L.Length {
             j := i
@@ -3485,7 +3538,7 @@ class App {
         this.CierraEdi(), this.GuardaDatos(), this.Aviso(this.FaltaT(this.ProximaDe(a)))
     }
     static Duplica(a) {
-        n := {id: this.sigId++, h: a.h, m: a.m, nom: a.nom, dias: a.dias, on: false, son: a.son, pospone: a.pospone, pos: ""}
+        n := {id: this.sigId++, h: a.h, m: a.m, nom: a.nom, dias: a.dias, on: false, son: a.son, pospone: a.pospone, pos: "", vol: a.HasOwnProp("vol") ? a.vol : ""}
         for x in this.alas
             if (x = a) {
                 this.alas.InsertAt(A_Index + 1, n)
@@ -3963,7 +4016,7 @@ class App {
         this.picks[id] := fn
     }
     static EdiAlarma(W, H) {
-        P := Tema.P, e := this.edi, an := 540, al := 486, x := (W - an) / 2, y := Max(8, (H - al) / 2)
+        P := Tema.P, e := this.edi, an := 540, al := 556, x := (W - an) / 2, y := Max(8, (H - al) / 2)
         this.Sombra(x, y, an, al)
         Gfx.Texto(e.a ? "Cambiar la alarma" : "Nueva alarma", x + 24, y + 16, an - 48, 30, 18, P.texto, 0, "s")
         pw := 92, gx := x + (an - (2 * pw + 30 + (this.h24 ? 0 : 96))) / 2, py := y + 54
@@ -3992,6 +4045,9 @@ class App {
         this.Combo("e.son", x + 24, yy, hw - 44, 36, this.ListaSon(e.son), this.IndSon(e.son), (i) => this.EligeSon(i))
         this.BIconoB("e.prob", x + 24 + hw - 38, yy, 38, 36, this.probando != "" && this.probando = e.son ? "pausa" : "play", () => this.Prueba(this.edi.son))
         this.Combo("e.pos", x + 36 + hw, yy, hw, 36, this.posL, this.Ind(this.posV, e.pospone, 3), (i) => (e.pospone := this.posV[i]))
+        yy += 48
+        Gfx.Texto("Volumen", x + 24, yy, hw, 20, 13, P.texto2), Gfx.TextoC(e.vol = "" ? Tr("Suena con el volumen que tenga la PC") : Tr("Sube la PC a ese volumen mientras suena"), x + 36 + hw, yy, hw, 20, 12, P.texto3, 2, "n", true), yy += 22
+        this.Combo("e.vol", x + 24, yy, hw, 36, this.volL, this.Ind(this.volV, e.vol, 1), (i) => (e.vol := this.volV[i]))
         this.Botones(x, y + al - 54, an, [["Guardar", () => this.GuardaEdi(), true], ["Cancelar", () => this.CierraEdi()], e.a ? ["Borrar", () => this.BorraAlarma(e.a)] : 0])
     }
     static DiaFn(i) => () => (e := this.edi, e.dias := SubStr(e.dias, 1, i - 1) (SubStr(e.dias, i, 1) = "1" ? "0" : "1") SubStr(e.dias, i + 1))
@@ -4069,7 +4125,8 @@ class App {
         bw := 210, by := cy + 124
         this.BTexto("s.pos", W / 2 - bw - 6, by, bw, 44, al ? (s.r.pospone ? "Posponer " s.r.pospone " min" : "Posponer 10 min") : "Un minuto más", () => this.Calla(al ? "posponer" : "mas1"))
         this.BTexto("s.ok", W / 2 + 6, by, bw, 44, "Detener", () => this.Calla(), true)
-        Gfx.Texto("Enter: detener · Espacio: " (al ? "posponer" : "un minuto más"), 20, by + 58, W - 40, 20, 12, P.texto3, 1)
+        tk := this.teclaCalla, ay := tk = "Espacio" ? Tr("Espacio") ": " Tr("detener") : tk ": " Tr("detener") " · " Tr("Espacio") ": " Tr(al ? "posponer" : "un minuto más")
+        Gfx.Texto(ay, 20, by + 58, W - 40, 20, 12, P.texto3, 1)
     }
 
     ; ── La ventanita ───────────────────────────────────────────────────
@@ -4111,6 +4168,27 @@ class App {
     ; ── Pantalla completa ──────────────────────────────────────────────
     static anchoTam := 0, anchoNum := 0, anchoDos := 0
     static minG := ""
+    ; le avisa a la barra de tareas que esta ventana es de pantalla completa, así no se pone adelante
+    ; (a veces aparecía un momento y se volvía a esconder)
+    static tbl := 0
+    static MarcaCompleta(on) {
+        try {
+            if !this.tbl
+                this.tbl := ComObject("{56FDF344-FD6D-11d0-958A-006097C9A090}", "{602D4995-B13A-429b-A66E-1935E44F4317}"), ComCall(3, this.tbl)
+            ComCall(8, this.tbl, "ptr", this.hwnd, "int", on ? 1 : 0)
+        }
+    }
+    static EscondeCursor() {
+        if (!this.grande || this.cOculto)
+            return
+        this.cOculto := true
+        if (DllCall("WindowFromPoint", "int64", this.Cursor(), "ptr") = this.hwnd)
+            DllCall("SetCursor", "ptr", 0)
+    }
+    static Cursor() {
+        pt := Buffer(8, 0), DllCall("GetCursorPos", "ptr", pt)
+        return NumGet(pt, 0, "int64")
+    }
     static PonGrande(on) {
         if (on = this.grande)
             return
@@ -4127,6 +4205,9 @@ class App {
             DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", this.fijada ? -1 : -2, "int", q[1], "int", q[2], "int", q[3], "int", q[4], "uint", 0x40)
             Tema.Aplica(this.hwnd)
         }
+        this.cOculto := false, this.cXY := "", this.MarcaCompleta(on)
+        if on
+            SetTimer(ObjBindMethod(this, "EscondeCursor"), -1000)
         this.Despierto(), this.CroTimer(), this.Refresca()
     }
     static CambiaTenue() => (this.tenue := !this.tenue, this.Refresca())
@@ -4249,6 +4330,8 @@ class App {
         this.Combo("ason", cx, q + 13, cw - 44, 36, this.ListaSon(this.sonidoDef), this.IndSon(this.sonidoDef), (i) => this.EligeSon(i, "def"))
         this.BIconoB("aprob", cx + cw - 38, q + 13, 38, 36, this.probando != "" && this.probando = this.sonidoDef ? "pausa" : "play", () => this.Prueba(this.sonidoDef))
         K("asonar", F("Cuánto tiempo suena", "Si nadie la apaga, después de eso se calla sola"), this.sonarL, this.Ind(this.sonarV, this.sonar, 3), (i) => (this.sonar := this.sonarV[i], this.GuardaCfg()))
+        V("arecv", F("Recordar el volumen", this.recVol ? "Las alarmas nuevas empiezan con el último volumen que elegiste" : "Las alarmas nuevas empiezan con el volumen de la PC"), "recVol")
+        K("atec", F("Tecla para apagar la alarma", "Mientras suena, aunque el Reloj no esté adelante"), this.teclaL, this.Ind(this.teclaL, this.teclaCalla), (i) => (this.teclaCalla := this.teclaL[i], this.GuardaCfg()))
         S("Funcionamiento")
         V("aban", F("Ícono junto a la hora", this.bandeja ? "Al cerrar la ventana, el Reloj sigue funcionando ahí" : "Al cerrar la ventana, el Reloj se cierra y no suena nada"), "bandeja", () => this.PonBandeja())
         V("aini", F("Iniciar con Windows", "Para que todo suene desde que prendés la PC, sin abrir el Reloj"), "inicio", () => this.PonInicio())
