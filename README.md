@@ -31,9 +31,9 @@ Enfoque alterna bloques de trabajo y descansos, y puede seguir solo de uno al ot
 
 Las capturas están en tema oscuro con el color celeste, pero cada uno lo deja a su gusto. Ajustes se abre con el botón de arriba a la derecha.
 
-- **Sonido.** El sonido de las alarmas, los temporizadores y el enfoque, y cuánto tiempo suena si nadie lo apaga.
+- **Sonido.** El sonido de las alarmas, los temporizadores y el enfoque, cuánto tiempo suena si nadie lo apaga, el volumen de cada alarma, si recuerda el último que elegiste y la tecla que la apaga (Espacio, Enter o Esc).
 - **Arranque y atajos.** Iniciar con Windows, y atajos propios para abrir el Reloj o empezar y pausar.
-- **Pantalla completa.** El reloj de mesa de luz y que la pantalla no se apague mientras está abierto.
+- **Pantalla completa.** El reloj de mesa de luz y que la pantalla no se apague mientras está abierto. El cursor se esconde solo después de un segundo quieto.
 - **Apariencia.** Tema oscuro, claro o el de Windows. Color de acento: el de Windows o uno de los siete que trae (celeste, menta, violeta, rosa, naranja, rojo y amarillo). Material de la ventana: Mica, Mica Alt, Acrílico, Sólido o HyperGlass, con su transparencia, el color de fondo y el origen del efecto.
 - **Tamaño y letra.** El tamaño de la interfaz, la letra de los menús nítida o suave, y las animaciones.
 - **Idioma y actualizaciones.** Español o inglés, y cada cuánto busca una versión nueva.
@@ -63,11 +63,11 @@ No. Los programas están hechos con AutoHotkey 2.0.35 y compilados a .exe, así 
 
 **El navegador o Windows me muestra una advertencia**
 
-Pasa con programas nuevos que no tienen una firma digital paga. En Edge, abrí los tres puntos de la descarga y elegí «Conservar». Si aparece «Windows protegió su PC», tocá «Más información» y «Ejecutar de todas formas». Hacelo solo si lo bajaste de esta página o de los repositorios de EsqueletonBX en GitHub.
+Pasa con programas nuevos que no tienen una firma digital paga. En Edge, abrí los tres puntos de la descarga y elegí «Conservar». Si aparece «Windows protegió su PC», tocá «Más información» y «Ejecutar de todas formas». Hacelo solo si lo bajaste de esqueletonbx.github.io o de los repositorios de EsqueletonBX en GitHub.
 
 **¿Cómo se actualizan?**
 
-Cada vez que los abrís se fijan si hay una versión nueva y te avisan. La instalás cuando quieras, con un botón. En Ajustes podés cambiar cada cuánto se busca: cada hora, una vez por día, una vez por semana o nunca. Si tenés una versión anterior a Calculadora 2.2.2, Bloc 1.4.2 o Grabadora 1.1.2 y dice que la descarga llegó incompleta, bajá el instalador de esta página y abrilo encima: se arregla solo esa vez.
+Cada vez que los abrís se fijan si hay una versión nueva y te avisan. La instalás cuando quieras, con un botón. En Ajustes podés cambiar cada cuánto se busca: cada hora, una vez por día, una vez por semana o nunca. Si tenés una versión anterior a Calculadora 2.2.2, Bloc 1.4.2 o Grabadora 1.1.2 y dice que la descarga llegó incompleta, bajá el instalador de esqueletonbx.github.io y abrilo encima: se arregla solo esa vez.
 
 **¿Qué datos envían?**
 
@@ -83,11 +83,15 @@ Windows 10 u 11 de 64 bits. Se instalan solo para tu usuario y no piden permisos
 
 **¿Combinan con rustyfiles?**
 
-Sí, tienen un estilo parecido y se elige en Ajustes, con los mismos nombres: Mica, Mica Alt, Acrílico, Sólido y HyperGlass. El HyperGlass tiene los mismos ajustes que rustyfiles y puede usar el vidrio de Windows o uno propio que deja ver en vivo lo que hay detrás. Son proyectos distintos: rustyfiles lo hace otro autor.
+Sí, tienen un estilo parecido y se elige en Ajustes, con los mismos nombres: Mica, Mica Alt, Acrílico, Sólido y HyperGlass. El HyperGlass se inspiró en el de rustyfiles y puede usar el vidrio de Windows o uno propio que deja ver en vivo lo que hay detrás. Son proyectos distintos: rustyfiles lo hace otro autor.
 
 **¿Cómo los desinstalo?**
 
 Como cualquier otro: Configuración, Aplicaciones, Aplicaciones instaladas.
+
+## Firma y privacidad
+
+[Code signing policy (política de firma)](https://esqueletonbx.github.io/firma.html) · [Política de privacidad](https://esqueletonbx.github.io/privacidad.html)
 
 ## Los otros programas
 
