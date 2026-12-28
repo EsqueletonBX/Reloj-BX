@@ -2485,6 +2485,8 @@ class App {
         this.activa := (w & 0xFFFF) != 0
         if !this.activa
             this.pop := 0
+        if (this.activa && this.grande)                     ; volvió a la pantalla completa: que la barra de tareas se vaya
+            this.MarcaCompleta(true)
         this.Refresca()
     }
     static MTam(w, l, m, h) {
@@ -4198,17 +4200,26 @@ class App {
             this.rectG := [NumGet(r, 0, "int"), NumGet(r, 4, "int"), NumGet(r, 8, "int") - NumGet(r, 0, "int"), NumGet(r, 12, "int") - NumGet(r, 4, "int")]
             m := DllCall("MonitorFromWindow", "ptr", this.hwnd, "uint", 2, "ptr"), mi := Buffer(40, 0), NumPut("uint", 40, mi), DllCall("GetMonitorInfoW", "ptr", m, "ptr", mi)
             x := NumGet(mi, 4, "int"), y := NumGet(mi, 8, "int"), this.grande := true
+            this.Cubre(true)                                ; tapada mientras cambia de tamaño: sin el destello blanco
             Tema.Dwm(this.hwnd, 33, 1)                      ; sin esquinas redondeadas
-            DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", -1, "int", x, "int", y, "int", NumGet(mi, 12, "int") - x, "int", NumGet(mi, 16, "int") - y, "uint", 0x40)
+            ; sin barra de título ni borde, como los juegos y los videos: así Windows la toma como pantalla completa
+            ; y la barra de tareas no aparece sola
+            WinSetStyle("-0xC40000", this.hwnd)
+            DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", -1, "int", x, "int", y, "int", NumGet(mi, 12, "int") - x, "int", NumGet(mi, 16, "int") - y, "uint", 0x60)
         } else {
             this.grande := false, q := this.rectG
-            DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", this.fijada ? -1 : -2, "int", q[1], "int", q[2], "int", q[3], "int", q[4], "uint", 0x40)
+            this.Cubre(true), WinSetStyle("+0xC40000", this.hwnd)
+            DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", this.fijada ? -1 : -2, "int", q[1], "int", q[2], "int", q[3], "int", q[4], "uint", 0x60)
             Tema.Aplica(this.hwnd)
         }
         this.cOculto := false, this.cXY := "", this.MarcaCompleta(on)
         if on
             SetTimer(ObjBindMethod(this, "EscondeCursor"), -1000)
         this.Despierto(), this.CroTimer(), this.Refresca()
+        DllCall("RedrawWindow", "ptr", this.hwnd, "ptr", 0, "ptr", 0, "uint", 0x185)   ; pinta ya, antes de destaparla
+        SetTimer(() => this.Cubre(false), -40)
+        if on
+            DllCall("SetForegroundWindow", "ptr", this.hwnd), SetTimer(() => (this.grande ? this.MarcaCompleta(true) : 0), -600)
     }
     static CambiaTenue() => (this.tenue := !this.tenue, this.Refresca())
     static VGrande(W, H) {

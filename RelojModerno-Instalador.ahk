@@ -1,7 +1,7 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 #NoTrayIcon
-;@Ahk2Exe-SetName Instalador de Reloj Moderno
+;@Ahk2Exe-SetName Reloj Moderno
 ;@Ahk2Exe-SetDescription Instalador de Reloj Moderno
 ;@Ahk2Exe-SetCompanyName EsqueletonBX
 ;@Ahk2Exe-SetCopyright © 2026 EsqueletonBX
@@ -37,6 +37,9 @@ global ACCESO_MENU := A_Programs "\" APP ".lnk", ACCESO_ESCR := A_Desktop "\" AP
 ; el instalador sale en el idioma de Windows: español si Windows está en español, si no en inglés
 global INGLES := (DllCall("GetUserDefaultUILanguage", "ushort") & 0x3FF) != 0x0A
 Tx(es, en) => INGLES ? en : es
+; lo que cambia en Windows y lo que se conecta a internet: se muestra antes de instalar
+global AVISO := Tx("Arranca con Windows junto a la hora para que las alarmas suenen, y puede despertar la PC para una alarma. Busca actualizaciones en GitHub, sin mandar datos tuyos. Todo se apaga en Ajustes.", "It starts with Windows next to the clock so alarms ring, and it can wake the PC for an alarm. It looks for updates on GitHub without sending personal data. All of it can be turned off in Settings.")
+global PRIVACIDAD := "https://esqueletonbx.github.io/privacidad.html"
 silencioso := false, abrir := false, quitar := A_ScriptName = "Desinstalar.exe"
 for a in A_Args {
     if (a = "/silencioso")
@@ -195,6 +198,9 @@ class Ventana {
         this.men := this.Texto("", 28, 112, 412, 44, 10, "D8D8D8")
         this.c1 := this.Casilla(162)
         this.barra := g.Add("Progress", "x28 y176 w412 h6 Background3A3A3A c60CDFF Hidden")
+        this.av := this.Texto(AVISO, 28, 196, 412, 64, 9, "A8A8A8")
+        this.pv := this.Texto(Tx("Política de privacidad", "Privacy policy"), 28, 262, 200, 20, 9, "60CDFF")
+        this.pv.OnEvent("Click", (*) => Run(PRIVACIDAD))
         this.sec := this.Boton(208, "2D2D2D", "FFFFFF"), this.pri := this.Boton(328, "60CDFF", "101010")
         g.Add("Button", "x-90 y0 w20 h20 Default", "").OnEvent("Click", (*) => this.pri.v.Call())
         g.OnEvent("Close", (*) => ExitApp()), g.OnEvent("Escape", (*) => ExitApp())
@@ -202,7 +208,7 @@ class Ventana {
             this.PantQuitar()
         else
             this.PantInicio()
-        g.Show("w468 h298")
+        g.Show("w468 h352")
     }
     static Texto(t, x, y, w, h, tam, col, f := "Segoe UI") {
         this.g.SetFont("s" tam " c" col " norm", f)
@@ -219,7 +225,7 @@ class Ventana {
         q.c.Visible := q.t.Visible := t != "", q.t.Value := t, q.c.Value := v
     }
     static Boton(x, fondo, col) {
-        o := {v: (*) => 0, fondo: fondo, col: col, b: this.g.Add("Picture", "x" x " y240 w112 h34 Hidden Background202020")}
+        o := {v: (*) => 0, fondo: fondo, col: col, b: this.g.Add("Picture", "x" x " y294 w112 h34 Hidden Background202020")}
         o.b.OnEvent("Click", (*) => o.v.Call()), o.b.OnEvent("DoubleClick", (*) => o.v.Call())
         return o
     }
@@ -263,6 +269,7 @@ class Ventana {
         return hb
     }
     static PantInicio() {
+        this.av.Visible := this.pv.Visible := true
         a := this.anterior, n := a = "" ? 0 : VerCompare(VERSION, a)
         this.sub.Value := Tx("Versión ", "Version ") VERSION (a != "" && n ? Tx("   ·   instalada: ", "   ·   installed: ") a : "")
         this.men.Value := a = "" ? Tx("Se instala solo para tu usuario y no necesita permisos de administrador.", "It installs only for your user and doesn't need administrator rights.")
@@ -277,6 +284,7 @@ class Ventana {
             this.PonB(this.sec, Tx("Desinstalar", "Uninstall"), (*) => (this.quitar := true, this.PantQuitar()))
     }
     static PantQuitar() {
+        this.av.Visible := this.pv.Visible := false
         this.sub.Value := Tx("Desinstalar", "Uninstall")
         this.men.Value := Tx("Se van a quitar el programa y sus accesos directos. Las alarmas de Reloj Moderno dejan de sonar.", "The program and its shortcuts will be removed. Reloj Moderno alarms will stop ringing.")
         this.Pon(this.c1, Tx("Borrar también mis alarmas, temporizadores, ciudades y ajustes", "Also delete my alarms, timers, cities and settings"), 0)
@@ -303,6 +311,7 @@ class Ventana {
         ExitApp()
     }
     static Hace() {
+        this.av.Visible := this.pv.Visible := false
         q := this.quitar, op1 := this.c1.c.Value
         this.Pon(this.c1, "", 0), this.PonB(this.pri, "", (*) => 0), this.PonB(this.sec, "", (*) => 0)
         this.men.Value := q ? Tx("Desinstalando…", "Uninstalling…") : Tx("Instalando…", "Installing…"), this.barra.Value := 15, this.barra.Visible := true
