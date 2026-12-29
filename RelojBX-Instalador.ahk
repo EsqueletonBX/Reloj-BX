@@ -5,7 +5,7 @@
 ;@Ahk2Exe-SetDescription Instalador de Reloj BX
 ;@Ahk2Exe-SetCompanyName EsqueletonBX
 ;@Ahk2Exe-SetCopyright © 2026 EsqueletonBX
-;@Ahk2Exe-SetVersion 1.0.0
+;@Ahk2Exe-SetVersion 1.1.0
 ;@Ahk2Exe-SetMainIcon RelojBX.ico
 ; ══════════════════════════════════════════════════════════════════════
 ;  INSTALADOR DE RELOJ BX  ·  AutoHotkey v2.0.35
@@ -23,7 +23,7 @@
 
 ; ── Datos del programa: para otra app alcanza con cambiar esto y el FileInstall de Copia() ──
 global APP := "Reloj BX"
-global VERSION := "1.0.0"                  ; subila en cada versión nueva, igual que arriba
+global VERSION := "1.1.0"                  ; subila en cada versión nueva, igual que arriba
 global EDITOR := "EsqueletonBX"
 global CLAVE := "RelojBX"           ; nombre interno: no lo cambies entre versiones
 global EXE := "RelojBX.exe"
