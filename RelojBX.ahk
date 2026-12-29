@@ -225,6 +225,25 @@ class Gfx {
         DllCall("gdiplus\GdipDrawString", "ptr", this.g, "wstr", t, "int", -1, "ptr", this.Fuente(tam, f)
             , "ptr", this.RectF(x, y, w, h), "ptr", this.Formato(al, corta), "ptr", this.Pincel(c))
     }
+    ; números que cambian: cada dígito ocupa el mismo ancho, así el texto no se corre cuando aparece un 1
+    static anchoDig := Map()
+    static Numeros(t, x, y, w, h, tam, c, al := 1, f := "d") {
+        if (t = "" || this.Fuera(x, y, w, h))
+            return
+        k := tam "|" f "|" this.fam[f]
+        if !this.anchoDig.Has(k) {
+            n := 0
+            loop 10
+                n := Max(n, this.MideC(String(A_Index - 1), tam, f))
+            this.anchoDig[k] := n
+        }
+        n := this.anchoDig[k], tw := 0, ws := [], cs := StrSplit(t)
+        for ch in cs
+            ws.Push(cw := IsDigit(ch) ? n : this.MideC(ch, tam, f)), tw += cw
+        xc := al = 1 ? x + (w - tw) / 2 : al = 2 ? x + w - tw : x
+        for ch in cs
+            (ch != " " ? this.TextoC(ch, xc - 20, y, ws[A_Index] + 40, h, tam, c, 1, f) : 0), xc += ws[A_Index]
+    }
     static Mide(t, tam, f := "n") => this.MideC(Tr(t), tam, f)
     static MideC(t, tam, f := "n") {
         if (t = "")
@@ -3619,7 +3638,7 @@ class App {
         Gfx.Aro(cx, cy, r, P.texto3 & 0xFFFFFF | 0x38000000, 6)
         if !quieto
             this.Arco(cx, cy, r, rest / tm.dur, tm.corre ? P.acento : P.texto2, 6)
-        t := this.DurArriba(rest), Gfx.TextoC(t, cx - r, cy - 26, 2 * r, 44, StrLen(t) > 5 ? 24 : 30, P.texto, 1, "d")
+        t := this.DurArriba(rest), Gfx.Numeros(t, cx - r, cy - 26, 2 * r, 44, StrLen(t) > 5 ? 24 : 30, P.texto, 1)
         if !quieto
             Gfx.TextoC(this.Dur(tm.dur), cx - r, cy + 16, 2 * r, 20, 12, P.texto3, 1)
         for q in [[60000, "+1 min"], [300000, "+5 min"], [600000, "+10 min"]]          ; sumar tiempo sin parar
@@ -3696,9 +3715,9 @@ class App {
     static VCrono(W, H) {
         P := Tema.P, c := this.cro, t := this.CroTotal(), n := c.vueltas.Length, cy := 182
         this.Vivo("c.dig", 20, cy - 56, W - 40, 136)
-        Gfx.TextoC(this.Dur(t, true), 20, cy - 56, W - 40, 104, 68, P.texto, 1, "d")
+        Gfx.Numeros(this.Dur(t, true), 20, cy - 56, W - 40, 104, 68, P.texto, 1)
         if n
-            Gfx.TextoC(Tr("Vuelta") " " (n + 1) "   " this.Dur(t - c.vueltas[n], true), 20, cy + 50, W - 40, 26, 14, P.texto3, 1)
+            Gfx.Numeros(Tr("Vuelta") " " (n + 1) "   " this.Dur(t - c.vueltas[n], true), 20, cy + 50, W - 40, 26, 14, P.texto3, 1, "n")
         this.BIcono("c.fl", W - 60, 96, 40, 34, "flota", () => Flota.Abre("crono"))
         by := cy + 128
         this.BRedondo("c.re", W / 2 - 88, by, 25, "reini", () => this.CroReini(), false, t > 0)
@@ -3728,8 +3747,8 @@ class App {
             Gfx.TextoC(Tr("Vuelta") " " i, 40, ry, cw, 36, 14, col)
             if (n > 1 && (i = mejor || i = peor))
                 Gfx.Texto(i = mejor ? "la más rápida" : "la más lenta", 40 + Gfx.MideC(Tr("Vuelta") " " i, 14) + 14, ry + 1, cw, 36, 12, col)
-            Gfx.TextoC(this.Dur(d, true), 40 + cw, ry, cw, 36, 14, col, 2, "d")
-            Gfx.TextoC(this.Dur(c.vueltas[i], true), 40 + 2 * cw, ry, cw, 36, 14, P.texto2, 2, "d")
+            Gfx.Numeros(this.Dur(d, true), 40 + cw, ry, cw, 36, 14, col, 2)
+            Gfx.Numeros(this.Dur(c.vueltas[i], true), 40 + 2 * cw, ry, cw, 36, 14, P.texto2, 2)
         }
         this.CierraZona("vueltas", yy + n * 36)
     }
@@ -3929,7 +3948,7 @@ class App {
         this.Vivo("e.ring", cx - r - 8, cy - r - 8, 2 * r + 16, 2 * r + 16)
         Gfx.Aro(cx, cy, r, P.texto3 & 0xFFFFFF | 0x38000000, 10), this.Arco(cx, cy, r, rest / this.EnfDur(e.fase), col, 10)
         Gfx.Texto(this.FaseT(), cx - r, cy - 64, 2 * r, 26, 15, col, 1, "s")
-        Gfx.TextoC(this.DurArriba(rest), cx - r, cy - 38, 2 * r, 72, 52, P.texto, 1, "d")
+        Gfx.Numeros(this.DurArriba(rest), cx - r, cy - 38, 2 * r, 72, 52, P.texto, 1)
         Gfx.TextoC(Tr("Bloque") " " e.n " " Tr("de") " " e.cada, cx - r, cy + 34, 2 * r, 22, 13, P.texto3, 1)
         by := cy + r + 46
         this.BRedondo("e.re", cx - 84, by, 25, "reini", () => this.EnfReini())
@@ -4478,7 +4497,7 @@ class Flota {
         Gfx.Limpia(0)
         Gfx.Caja(1, 1, w - 2, h - 2, 12, P.tarjeta & 0xFFFFFF | 0xF6000000), Gfx.Borde(1, 1, w - 2, h - 2, 12, P.oscuro ? 0x40FFFFFF : 0x30000000)
         Gfx.Icono(i.ic, 14, 11, 15, i.col, 1.5), Gfx.TextoC(i.tit, 36, 6, w - 96, 24, 12, P.texto2, 0, "n", true)
-        Gfx.TextoC(i.t, 12, 26, w - (SubStr(this.que, 1, 1) = "t" ? 126 : 84), 54, StrLen(i.t) > 7 ? 26 : 32, P.texto, 0, "d")
+        Gfx.Numeros(i.t, 12, 26, w - (SubStr(this.que, 1, 1) = "t" ? 126 : 84), 54, StrLen(i.t) > 7 ? 26 : 32, P.texto, 0)
         if (i.frac >= 0)
             Gfx.Caja(14, h - 12, w - 92, 3, 1.5, P.texto3 & 0xFFFFFF | 0x40000000), Gfx.Caja(14, h - 12, Max(3, (w - 92) * Min(1, i.frac)), 3, 1.5, i.col)
         cx := w - 42, cy := 52
