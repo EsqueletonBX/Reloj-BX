@@ -396,7 +396,7 @@ class Tema {
         try return DllCall("dwmapi\DwmSetWindowAttribute", "ptr", h, "int", atr, "uint*", v, "int", 4, "int")
         return -1
     }
-    static win := false, porque := ""
+    static win := false, porque := "", velo := false, opacoBase := false
     static UsaWindows() => this.material = "HyperGlass" && this.win
     static SinTransp() => !RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1)
     static Aplica(h) {
@@ -407,10 +407,10 @@ class Tema {
             this.plano := true
         ; HyperGlass con el motor de Windows: el desenfoque lo pone Windows, con la placa de video. En Windows 11 22H2
         ; o más nuevo, su acrílico; antes, el de Windows 10 si este programa lo tiene. Si no, el vidrio propio
-        this.win := m = "HyperGlass" && this.vidrioWin && this.motor = "Automático" && !this.SinTransp() && (comp >= 22621 || comp >= 17134 && this.HasMethod("Compo"))
+        this.win := m = "HyperGlass" && this.vidrioWin && this.motor != "Fondo de pantalla" && !this.SinTransp() && (comp >= 22621 || comp >= 17134 && this.HasMethod("Compo"))
         this.porque := !this.vidrioWin ? "" : this.win ? (comp >= 22621 ? "Acrílico de Windows 11 (compilación " comp ")" : "Acrílico de Windows 10 (compilación " comp ")")
             : this.SinTransp() ? "Los efectos de transparencia de Windows están apagados: se usa el propio"
-            : this.motor != "Automático" ? "El origen del efecto no está en Automático: se usa el propio"
+            : this.motor = "Fondo de pantalla" ? "El origen del efecto es el fondo de pantalla: se usa el propio"
             : "Esta versión de Windows (compilación " comp ") no lo tiene: se usa el propio"
         this.Arma(), d := this.P.oscuro
         this.Dwm(h, 20, d), this.Dwm(h, 33, 2)              ; barra oscura, esquinas redondeadas
@@ -421,7 +421,7 @@ class Tema {
         entera := false
         ; HyperGlass con el motor de Windows: el desenfoque lo pone Windows (con la placa de video). Si Windows
         ; no muestra transparencias, o es muy viejo, usa el vidrio propio
-        this.falso := m != "Sólido" && (this.motor = "Fondo de pantalla" || this.motor = "Automático" && m = "HyperGlass" && !this.win)
+        this.falso := m != "Sólido" && (this.motor = "Fondo de pantalla" || m = "HyperGlass" && !this.win)
         if (this.falso || this.plano)
             tipo := 0, m := ""
         if (this.win && comp >= 22621)                      ; Windows 11: su propio acrílico, detrás de toda la ventana
@@ -438,16 +438,19 @@ class Tema {
             else
                 this.opaco := !this.falso                   ; Windows sin este material: fondo sólido
         }
-        this.entera := entera, this.Margen(h)
+        this.entera := entera, this.opacoBase := this.opaco
+        if (entera && this.velo)
+            this.opaco := true
+        this.Margen(h)
         DllCall("SendMessageW", "ptr", h, "uint", 0x86, "ptr", 1, "ptr", -1)     ; activa: si no, Windows pinta el material gris liso
         if (h = App.hwnd)
             Papel.Afinidad(h)
     }
     static entera := false
-    static Margen(h) {                                      ; el material de Windows va detrás de toda la ventana
+    static Margen(h) {                                      ; el material de Windows va detrás de toda la ventana (menos con el velo)
         mg := Buffer(16, 0)
         loop 4
-            NumPut("int", this.entera ? -1 : A_Index = 3 ? 1 : 0, mg, (A_Index - 1) * 4)
+            NumPut("int", this.entera && !this.velo ? -1 : A_Index = 3 ? 1 : 0, mg, (A_Index - 1) * 4)
         try DllCall("dwmapi\DwmExtendFrameIntoClientArea", "ptr", h, "ptr", mg)
     }
 }
@@ -1163,7 +1166,7 @@ class Rueda {
             this.Prepara()
     }
     static Puede(k) => k = "ajus" && App.vista = "ajus" && !App.pintando && !App.pop && !(App.HasOwnProp("dlg") && App.dlg) && App.avisoT = ""
-        && Tema.material != "HyperGlass" && Gfx.g && App.escUsada = Gfx.esc && App.lim.Has(k) && App.lim[k].max > 0
+        && !(Tema.material = "HyperGlass" && !Tema.win) && Gfx.g && App.escUsada = Gfx.esc && App.lim.Has(k) && App.lim[k].max > 0
     static Suelta() {
         if (t := this.tira)
             this.tira := 0, DllCall("gdiplus\GdipDeleteGraphics", "ptr", t.g), DllCall("gdiplus\GdipDisposeImage", "ptr", t.bmp), DllCall("SelectObject", "ptr", t.hdc, "ptr", t.viejo), DllCall("DeleteObject", "ptr", t.hbm), DllCall("DeleteDC", "ptr", t.hdc)
@@ -1212,7 +1215,7 @@ class Rueda {
             return false
         Critical
         t := this.tira, L := App.lim[k], e := Gfx.esc, sc := Round(App.scr[k] * e)
-        x := Ceil((L.x + 12) * e), y := Round(L.y * e), w := Round((L.x + L.w) * e) - x, h := Round((L.y + L.h) * e) - y
+        x := Ceil((L.x + 12) * e), y := Floor(L.y * e), w := Round((L.x + L.w) * e) - x, h := Round((L.y + L.h) * e) - y
         DllCall("gdiplus\GdipFlush", "ptr", Gfx.g, "int", 1)
         DllCall("BitBlt", "ptr", Gfx.hdc, "int", x, "int", y, "int", w, "int", h, "ptr", t.hdc, "int", x, "int", y + sc, "uint", 0xCC0020)
         DllCall("GdiFlush")
@@ -1425,7 +1428,7 @@ class LenguaEn {
         m["Windows no muestra transparencias: se usa el propio"] := "Windows isn't showing transparency: the app's own glass is used"
         m["Propio: todos los ajustes, quieto al arrastrar"] := "Own: all settings, still while dragging"
         m["Los efectos de transparencia de Windows están apagados: se usa el propio"] := "Windows transparency effects are off: the app's own glass is used"
-        m["El origen del efecto no está en Automático: se usa el propio"] := "The effect source isn't Automatic: the app's own glass is used"
+        m["El origen del efecto es el fondo de pantalla: se usa el propio"] := "The effect source is the wallpaper: the app's own glass is used"
         m["Acrílico en gris liso, sin transparencia"] := "Acrylic in plain gray, no transparency"
         m["Reloj"] := "Clock"
         m["Abrir Reloj"] := "Open Clock"
@@ -1632,6 +1635,11 @@ class LenguaEn {
         m["Reloj en pantalla completa"] := "Full-screen clock"
         m["Reloj en pantalla completa (F11)"] := "Full-screen clock (F11)"
         m["Para dejar la PC como reloj de mesa de luz. Esc para salir"] := "To use the PC as a bedside clock. Esc to exit"
+        m["Evitar interrupciones"] := "Avoid interruptions"
+        m["Que Windows no muestre avisos encima del reloj"] := "So Windows doesn't show notifications over the clock"
+        m["Configurar"] := "Set up"
+        m["En «Activar No molestar automáticamente», tildá «Cuando se usa una aplicación en modo de pantalla completa»."] := "In «Turn on do not disturb automatically», check «When using an app in full-screen mode»."
+        m["Windows lo prende al entrar en pantalla completa y lo apaga al salir."] := "Windows turns it on when you enter full screen and off when you leave."
         m["Mostrar (F11)"] := "Show (F11)"
         m["Que la pantalla no se apague"] := "Keep the screen on"
         m["Mientras el reloj está en pantalla completa"] := "While the clock is in full screen"
@@ -2513,6 +2521,10 @@ class App {
             this.pop := 0
         if (this.activa && this.grande)                     ; volvió a la pantalla completa: que la barra de tareas se vaya
             this.MarcaCompleta(true)
+        ; en pantalla completa queda por encima de todo solo mientras se usa: al pasar a otra ventana, al menú
+        ; Inicio o a Configuración, deja de estarlo, así lo que se abre aparece adelante y no queda tapado
+        if this.grande
+            DllCall("SetWindowPos", "ptr", this.hwnd, "ptr", this.activa ? -1 : -2, "int", 0, "int", 0, "int", 0, "int", 0, "uint", 0x13)
         this.Refresca()
     }
     static MTam(w, l, m, h) {
@@ -2520,6 +2532,13 @@ class App {
             return
         if (w = 1) {                                        ; SIZE_MINIMIZED
             this.minimizada := true, this.copiaCompleta := false
+            if (this.Vela() && Gfx.g && !this.pintando) {   ; la imagen de vuelta ya sale con el fondo liso
+                this.pintando := true
+                try
+                    this.Renderiza(Gfx.w, Gfx.h)
+                finally
+                    this.pintando := false
+            }
             return
         }
         if (w != 0 && w != 2)
@@ -2529,6 +2548,8 @@ class App {
         this.Refresca()
         if (transicion && !this.abriendo && !this.pintando && DllCall("IsWindowVisible", "ptr", h))
             this.PresentaYa()
+        if (Tema.velo && !this.abriendo)
+            this.DesvelaLuego()
     }
     static MDpi(w, l, m, h) {
         if !this.Mia(h)
@@ -2598,9 +2619,10 @@ class App {
         p := this.XY(l), this.mx := p[1], this.my := p[2]
         if (this.grande && (xy := p[1] "," p[2]) != this.cXY) {   ; se movió de verdad: aparece, y al segundo quieto se esconde
             this.cXY := xy
+            this.movT := A_TickCount
             if this.cOculto
                 this.cOculto := false, DllCall("SetCursor", "ptr", DllCall("LoadCursor", "ptr", 0, "ptr", 32512, "ptr"))
-            SetTimer(ObjBindMethod(this, "EscondeCursor"), -1000)
+            SetTimer(this.TimerCursor(), -1000)
         }
         ; se soltó el botón y el aviso no llegó: lo corta, pero solo si dos movimientos seguidos lo ven suelto
         ; (justo al apretar, Windows a veces todavía no lo cuenta como apretado)
@@ -2767,6 +2789,32 @@ class App {
     ; Conservar WS_CAPTION permite pedir las animaciones de Windows. El marco
     ; queda a cargo de MCalcula y MZona durante toda la vida de la ventana.
     static abriendo := false, minimizada := false, copiaCompleta := false
+    static fDesvela := ""
+    static Vela() {                                         ; fondo liso hasta que el acrílico de Windows esté listo
+        if (!Tema.entera || Tema.velo)
+            return false
+        Tema.velo := true, Tema.opaco := true, Tema.Margen(this.hwnd), this.sucio := "todo"
+        return true
+    }
+    static Desvela(*) {
+        if (!Tema.velo || this.minimizada || DllCall("IsIconic", "ptr", this.hwnd))
+            return
+        Tema.velo := false, Tema.opaco := Tema.opacoBase, Tema.Margen(this.hwnd)
+        if !this.fFunde
+            this.fFunde := ObjBindMethod(this, "Funde")
+        this.fundido := 1, this.fundT := A_TickCount, this.Refresca(), SetTimer(this.fFunde, -16)
+    }
+    static DesvelaLuego() {
+        if !this.fDesvela
+            this.fDesvela := ObjBindMethod(this, "Desvela")
+        SetTimer(this.fDesvela, -350)
+    }
+    static fundido := 0, fundT := 0, fFunde := 0
+    static Funde(*) {                                       ; el fondo liso se va de a poco y aparece el material de Windows
+        this.fundido := Max(0, 1 - (A_TickCount - this.fundT) / 220), this.Refresca()
+        if (this.fundido > 0)
+            SetTimer(this.fFunde, -16)
+    }
     static AlternaAnim() {
         this.animV := !this.animV
         Tema.Dwm(this.hwnd, 3, !this.animV)
@@ -2776,7 +2824,7 @@ class App {
         Critical
         this.abriendo := true, this.copiaCompleta := false
         try {
-            Tema.Dwm(h, 3, 1), this.Cubre(true)
+            Tema.Dwm(h, 3, 1), this.Cubre(true), this.Vela()
             this.Medida(&pw, &ph)
             if (!maximizada && pw > 0 && ph > 0 && !this.pintando) {
                 this.pintando := true, this.sucio := "todo"
@@ -2803,6 +2851,8 @@ class App {
         } finally {
             this.abriendo := false
             this.Cubre(false), Tema.Dwm(h, 3, !this.animV)
+            if Tema.velo
+                this.DesvelaLuego()
             Critical(antes)
         }
     }
@@ -3406,6 +3456,8 @@ class App {
             this.Clip(zona*)
         DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", Gfx.g, "int", Gfx.Suavizado())
         Gfx.Limpia(Tema.opaco ? (P.fondo | 0xFF000000) : P.fondo)
+        if (this.fundido > 0 && !Tema.opaco)
+            Gfx.Caja(0, 0, W, H, 0, (Round(this.fundido * 255) << 24) | (P.fondo & 0xFFFFFF))
         if this.grande {                                    ; el reloj en pantalla completa: solo la hora
             this.VGrande(W, H)
             if this.dlg
@@ -3415,8 +3467,10 @@ class App {
             return this.FinPinta(zona)
         }
         vidrio := Tema.material = "HyperGlass" && !Tema.opaco
+        ; en Ajustes el brillo de arriba queda solo en la barra de título: la página se desliza copiando una tira
+        ; ya dibujada, y el brillo, que no se mueve, quedaba cortado y se veía una franja oscura al deslizar
         if vidrio
-            Gfx.Degrade(0, 0, W, 130, 0, P.oscuro ? 0x20FFFFFF : 0x50FFFFFF, 0x00FFFFFF)
+            Gfx.Degrade(0, 0, W, this.vista = "ajus" ? 42 : 130, 0, P.oscuro ? 0x20FFFFFF : 0x50FFFFFF, 0x00FFFFFF)
         Gfx.Icono("alarma", 14, 10, 18, P.acento, 1.5), Gfx.Texto(this.nombre, 42, 4, 220, 34, 13, P.texto, 0, "n")
         x := W - 44
         if (v := this.Brillo("w.cerrar"))
@@ -4206,9 +4260,15 @@ class App {
             ComCall(8, this.tbl, "ptr", this.hwnd, "int", on ? 1 : 0)
         }
     }
+    ; un solo temporizador, siempre el mismo: antes cada movimiento armaba uno nuevo y los viejos seguían
+    ; corriendo, así que al sacudir el mouse lo escondían mientras se movía y el cursor parpadeaba
+    static escT := 0, movT := 0
+    static TimerCursor() => this.escT ? this.escT : (this.escT := ObjBindMethod(this, "EscondeCursor"))
     static EscondeCursor() {
         if (!this.grande || this.cOculto)
             return
+        if ((f := A_TickCount - this.movT) < 950)            ; se movió hace poco: espera lo que falta
+            return SetTimer(this.TimerCursor(), -(1000 - f))
         this.cOculto := true
         if (DllCall("WindowFromPoint", "int64", this.Cursor(), "ptr") = this.hwnd)
             DllCall("SetCursor", "ptr", 0)
@@ -4240,7 +4300,7 @@ class App {
         }
         this.cOculto := false, this.cXY := "", this.MarcaCompleta(on)
         if on
-            SetTimer(ObjBindMethod(this, "EscondeCursor"), -1000)
+            this.movT := A_TickCount, SetTimer(this.TimerCursor(), -1000)
         this.Despierto(), this.CroTimer(), this.Refresca()
         DllCall("RedrawWindow", "ptr", this.hwnd, "ptr", 0, "ptr", 0, "uint", 0x185)   ; pinta ya, antes de destaparla
         SetTimer(() => this.Cubre(false), -40)
@@ -4380,6 +4440,10 @@ class App {
         S("Pantalla completa")
         q := F("Reloj en pantalla completa", "Para dejar la PC como reloj de mesa de luz. Esc para salir"), this.BTexto("agran", cx, q + 13, cw, 36, "Mostrar (F11)", () => this.PonGrande(true))
         V("apant", F("Que la pantalla no se apague", "Mientras el reloj está en pantalla completa"), "pantallaOn", () => this.Despierto())
+        ; ningún programa puede prender "No molestar" (Windows no lo permite): la regla de Windows lo hace sola
+        q := F("Evitar interrupciones", "Que Windows no muestre avisos encima del reloj"), this.BTexto("aavis", cx, q + 13, cw, 36, "Configurar", () => Run("ms-settings:notifications"))
+        Gfx.Texto("En «Activar No molestar automáticamente», tildá «Cuando se usa una aplicación en modo de pantalla completa».", xi + 2, yy - 4, wi, 20, 12, P.texto3, 0, "n", true)
+        Gfx.Texto("Windows lo prende al entrar en pantalla completa y lo apaga al salir.", xi + 2, yy + 14, wi, 20, 12, P.texto3, 0, "n", true), yy += 40
         S("Apariencia")
         K("amat", F("Material de la ventana", Tema.material = "Sólido" ? "Tono liso, sin transparencia" : Tema.plano ? (Tema.material = "Acrílico" && Tema.motor = "Automático" && !Tema.SinTransp() ? "Acrílico en gris liso, sin transparencia" : "Tono liso: tu Windows no está mostrando la transparencia") : Tema.falso ? (Papel.Vivo() ? "Vidrio en vivo: se ve lo que hay detrás de la ventana" : "Dibujado por el programa con tu fondo de pantalla") : "Dibujado por Windows"), Tema.materiales, this.Ind(Tema.materiales, Tema.material), ObjBindMethod(this, "PonTema", "material", Tema.materiales))
         K("aton", F("Color de fondo", Tema.opaco && Tema.P.oscuro ? "El de cada material, o el gris azulado del tema graphite de rustyfiles" : "Se nota en el tema oscuro y con el fondo liso"), Tema.tonos, this.Ind(Tema.tonos, Tema.tono), ObjBindMethod(this, "PonTema", "tono", Tema.tonos))
