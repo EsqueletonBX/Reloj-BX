@@ -34,8 +34,8 @@ Las capturas están en tema oscuro con el color púrpura, pero cada uno lo deja 
 - **Sonido.** El sonido de las alarmas, los temporizadores y el enfoque, cuánto tiempo suena si nadie lo apaga, el volumen de cada alarma, si recuerda el último que elegiste y la tecla que la apaga (Espacio, Enter o Esc).
 - **Arranque y atajos.** Iniciar con Windows, y atajos propios para abrir el Reloj o empezar y pausar.
 - **Pantalla completa.** El reloj de mesa de luz y que la pantalla no se apague mientras está abierto. El cursor se esconde solo después de un segundo quieto.
-- **Apariencia.** Tema oscuro, claro o el de Windows. Color de acento: el de Windows o uno de los catorce que trae. Cada programa empieza con su propio color, el mismo de su página. Material de la ventana: Mica, Mica Alt, Acrílico, Sólido o HyperGlass, con su transparencia, el color de fondo y el origen del efecto.
-- **Tamaño y letra.** El tamaño de la interfaz, la letra de los menús nítida o suave, y las animaciones.
+- **Apariencia.** Tema oscuro, claro o el de Windows. Color de acento: el de Windows o uno de los catorce que trae. Cada programa empieza con su propio color, el mismo de su página. Material de la ventana: Mica, Mica Alt, Acrílico, Sólido o HyperGlass, con su transparencia, el tono del fondo y el origen del efecto.
+- **Tamaño y letra.** El tamaño de la interfaz, la letra de los menús nítida o suave, la letra más gruesa y qué tan gruesa (semi negrita, negrita o extra negrita), el tamaño de la letra y las animaciones.
 - **Idioma y actualizaciones.** Español o inglés, y cada cuánto busca una versión nueva.
 
 ## Cómo se instala

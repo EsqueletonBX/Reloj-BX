@@ -23,7 +23,7 @@
 
 ; ── Datos del programa: para otra app alcanza con cambiar esto y el FileInstall de Copia() ──
 global APP := "Reloj BX"
-global VERSION := "1.1.0"                  ; subila en cada versión nueva, igual que arriba
+global VERSION := "1.2.0"                  ; subila en cada versión nueva, igual que arriba
 global EDITOR := "EsqueletonBX"
 global CLAVE := "RelojBX"           ; nombre interno: no lo cambies entre versiones
 global EXE := "RelojBX.exe"
